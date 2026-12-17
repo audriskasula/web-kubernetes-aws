@@ -1,91 +1,78 @@
+```bash
 #!/bin/bash
-set -euxo pipefail
+set -e
 
-# ==========================================
-# 1. Persiapan sistem
-# ==========================================
-dnf update -y
-dnf install -y docker curl wget conntrack socat iptables tar
+# 1. Install Docker dan kebutuhan Minikube
+dnf install -y docker wget conntrack socat
 
 systemctl enable --now docker
-
-# Berikan akses Docker kepada ec2-user
 usermod -aG docker ec2-user
 
-# ==========================================
 # 2. Install kubectl
-# ==========================================
 KUBECTL_VERSION="v1.37.2"
 
-curl -L "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
-  -o /usr/local/bin/kubectl
+wget -q "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
+  -O /usr/local/bin/kubectl
 
 chmod +x /usr/local/bin/kubectl
 
-# ==========================================
 # 3. Install Minikube
-# ==========================================
-curl -LO https://storage.googleapis.com/minikube/releases/v1.39.0/minikube-linux-amd64
+wget -q https://storage.googleapis.com/minikube/releases/v1.39.0/minikube-linux-amd64 \
+  -O /tmp/minikube
 
-install minikube-linux-amd64 /usr/local/bin/minikube
-rm -f minikube-linux-amd64
+install /tmp/minikube /usr/local/bin/minikube
+rm -f /tmp/minikube
 
-# ==========================================
-# 4. Jalankan Minikube
-# ==========================================
+# 4. Jalankan Kubernetes
 runuser -u ec2-user -- env HOME=/home/ec2-user \
-  minikube start --driver=docker --kubernetes-version=v1.37.0 --cpus=2 --memory=2500
+  minikube start \
+  --driver=docker \
+  --kubernetes-version=v1.37.0 \
+  --cpus=2 \
+  --memory=2500
 
-# Tunggu node siap
-runuser -u ec2-user -- env HOME=/home/ec2-user \
-  kubectl wait --for=condition=Ready node --all --timeout=300s
-
-# ==========================================
 # 5. Aktifkan NGINX Ingress
-# ==========================================
 runuser -u ec2-user -- env HOME=/home/ec2-user \
   minikube addons enable ingress
 
 runuser -u ec2-user -- env HOME=/home/ec2-user \
-  kubectl wait --for=condition=Available deployment/ingress-nginx-controller \
-  -n ingress-nginx --timeout=300s
+  kubectl wait \
+  --for=condition=Available \
+  deployment/ingress-nginx-controller \
+  -n ingress-nginx \
+  --timeout=300s
 
-# ==========================================
 # 6. Install Cert-Manager
-# ==========================================
 runuser -u ec2-user -- env HOME=/home/ec2-user \
   kubectl apply -f \
   https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml
 
-# Tunggu CRD tersedia
 runuser -u ec2-user -- env HOME=/home/ec2-user \
-  kubectl wait --for=condition=Established \
-  crd/clusterissuers.cert-manager.io --timeout=180s
+  kubectl wait \
+  --for=condition=Established \
+  crd/clusterissuers.cert-manager.io \
+  --timeout=180s
 
-# Tunggu Cert-Manager siap
 for deployment in cert-manager cert-manager-cainjector cert-manager-webhook; do
   runuser -u ec2-user -- env HOME=/home/ec2-user \
-    kubectl wait --for=condition=Available \
-    deployment/"$deployment" -n cert-manager --timeout=300s
+    kubectl wait \
+    --for=condition=Available \
+    deployment/"$deployment" \
+    -n cert-manager \
+    --timeout=300s
 done
 
-# ==========================================
-# 7. Terapkan seluruh konfigurasi YAML
-# ==========================================
+# 7. Deploy aplikasi
 REPO_DIR="/home/ec2-user/web-kubernetes-aws"
 
 runuser -u ec2-user -- env HOME=/home/ec2-user \
   kubectl apply -f "$REPO_DIR/k8s.yaml"
 
-# ==========================================
-# 8. Tunggu aplikasi siap
-# ==========================================
 runuser -u ec2-user -- env HOME=/home/ec2-user \
-  kubectl rollout status deployment/web-deployment --timeout=300s
+  kubectl rollout status deployment/web-deployment \
+  --timeout=300s
 
-# ==========================================
-# 9. Buat service port forwarding
-# ==========================================
+# 8. Aktifkan akses HTTP dan HTTPS
 cat > /etc/systemd/system/k8s-ingress-forward.service <<'EOF'
 [Unit]
 Description=Kubernetes Ingress Port Forward
@@ -108,6 +95,5 @@ EOF
 systemctl daemon-reload
 systemctl enable --now k8s-ingress-forward.service
 
-echo "=========================================="
-echo "AUTOMATISASI KUBERNETES SELESAI"
-echo "=========================================="
+echo "KUBERNETES DEPLOYMENT SELESAI"
+```

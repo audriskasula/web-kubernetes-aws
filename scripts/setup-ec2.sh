@@ -70,6 +70,8 @@ Requires=docker.service
 [Service]
 User=ec2-user
 Environment=HOME=/home/ec2-user
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
 ExecStart=/usr/local/bin/kubectl port-forward -n ingress-nginx service/ingress-nginx-controller 80:80 443:443 --address 0.0.0.0
 Restart=always
 RestartSec=10

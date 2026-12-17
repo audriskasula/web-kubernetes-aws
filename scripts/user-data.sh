@@ -1,10 +1,12 @@
 #!/bin/bash
-set -eux
+set -euxo pipefail
 
 dnf install -y git
 
-runuser -l ec2-user -c '
-  git clone https://github.com/audriskasula/web-kubernetes-aws.git
-  cd ~/web-kubernetes-aws
-  bash scripts/setup-ec2.sh
-'
+# Clone repository sebagai ec2-user
+runuser -u ec2-user -- git clone \
+  https://github.com/audriskasula/web-kubernetes-aws.git \
+  /home/ec2-user/web-kubernetes-aws
+
+# Jalankan instalasi sebagai root
+bash /home/ec2-user/web-kubernetes-aws/scripts/setup-ec2.sh

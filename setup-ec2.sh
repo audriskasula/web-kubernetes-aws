@@ -34,7 +34,7 @@ rm -f minikube-linux-amd64
 # 4. Jalankan Minikube
 # ==========================================
 runuser -u ec2-user -- env HOME=/home/ec2-user \
-  minikube start --driver=docker --cpus=2 --memory=2500
+  minikube start --driver=docker --kubernetes-version=v1.36.1 --cpus=2 --memory=2500
 
 # Tunggu node siap
 runuser -u ec2-user -- env HOME=/home/ec2-user \

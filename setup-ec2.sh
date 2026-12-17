@@ -15,7 +15,7 @@ usermod -aG docker ec2-user
 # ==========================================
 # 2. Install kubectl
 # ==========================================
-KUBECTL_VERSION=$(curl -L -s https://dl.k8s.io/release/stable.txt)
+KUBECTL_VERSION="v1.37.2"
 
 curl -L "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
   -o /usr/local/bin/kubectl
@@ -25,7 +25,7 @@ chmod +x /usr/local/bin/kubectl
 # ==========================================
 # 3. Install Minikube
 # ==========================================
-curl -LO https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64
+curl -LO https://storage.googleapis.com/minikube/releases/v1.39.0/minikube-linux-amd64
 
 install minikube-linux-amd64 /usr/local/bin/minikube
 rm -f minikube-linux-amd64
@@ -34,7 +34,7 @@ rm -f minikube-linux-amd64
 # 4. Jalankan Minikube
 # ==========================================
 runuser -u ec2-user -- env HOME=/home/ec2-user \
-  minikube start --driver=docker --kubernetes-version=v1.36.1 --cpus=2 --memory=2500
+  minikube start --driver=docker --kubernetes-version=v1.37.0 --cpus=2 --memory=2500
 
 # Tunggu node siap
 runuser -u ec2-user -- env HOME=/home/ec2-user \
